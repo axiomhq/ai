@@ -549,9 +549,9 @@ async function setPostCallAttributesV2(
     // Extract real tool results from the original V2 prompt structure
     const toolResultsMap = extractToolResultsFromPromptV2(context.originalV2Prompt || []);
 
-    // Extract assistant text content from the response
-    const textContent = result.content?.find((c) => c.type === 'text');
-    const assistantText = textContent?.type === 'text' ? textContent.text : undefined;
+    // Extract assistant text content from the response, joining every text block
+    const assistantText =
+      result.content?.map((c) => (c.type === 'text' ? c.text : '')).join('') || undefined;
 
     // Use the standard prompt utility to append tool calls
     const updatedPrompt = appendToolCalls(
@@ -699,12 +699,12 @@ export function axiomAIMiddlewareV3(/* _config?: AxiomTelemetryConfig */): Langu
                         response: statsResult.response,
                         finishReason: statsResult.finishReason,
                         usage: statsResult.usage,
-                        content:
-                          toolAggregator.result.length > 0
-                            ? toolAggregator.result
-                            : textAggregator.text
-                              ? [{ type: 'text' as const, text: textAggregator.text }]
-                              : [],
+                        content: [
+                          ...(textAggregator.text
+                            ? [{ type: 'text' as const, text: textAggregator.text }]
+                            : []),
+                          ...toolAggregator.result,
+                        ],
                         warnings: [],
                       },
                       context,
@@ -836,9 +836,9 @@ async function setPostCallAttributesV3(
     // Extract real tool results from the original V3 prompt structure
     const toolResultsMap = extractToolResultsFromPromptV3(context.originalV3Prompt || []);
 
-    // Extract assistant text content from the response
-    const textContent = result.content?.find((c) => c.type === 'text');
-    const assistantText = textContent?.type === 'text' ? textContent.text : undefined;
+    // Extract assistant text content from the response, joining every text block
+    const assistantText =
+      result.content?.map((c) => (c.type === 'text' ? c.text : '')).join('') || undefined;
 
     // Use the standard prompt utility to append tool calls
     const updatedPrompt = appendToolCalls(
