@@ -139,16 +139,19 @@ export class ToolCallAggregatorV2 {
 }
 
 export class TextAggregatorV2 {
-  private content = '';
+  // Text per block id, in the order the blocks started. Deltas of interleaved blocks are
+  // grouped by id; the blocks are joined like the AI SDK's own text result.
+  private readonly blocks = new Map<string, string>();
 
   feed(chunk: LanguageModelV2StreamPart): void {
-    // TODO: @cje - is this enough?
     switch (chunk.type) {
       case 'text-start':
-        this.content = '';
+        if (!this.blocks.has(chunk.id)) {
+          this.blocks.set(chunk.id, '');
+        }
         break;
       case 'text-delta':
-        this.content += chunk.delta;
+        this.blocks.set(chunk.id, (this.blocks.get(chunk.id) ?? '') + chunk.delta);
         break;
       case 'text-end':
         break;
@@ -156,7 +159,7 @@ export class TextAggregatorV2 {
   }
 
   get text(): string | undefined {
-    return this.content || undefined;
+    return [...this.blocks.values()].join('') || undefined;
   }
 }
 
@@ -235,15 +238,19 @@ export class ToolCallAggregatorV3 {
 }
 
 export class TextAggregatorV3 {
-  private content = '';
+  // Text per block id, in the order the blocks started. Deltas of interleaved blocks are
+  // grouped by id; the blocks are joined like the AI SDK's own text result.
+  private readonly blocks = new Map<string, string>();
 
   feed(chunk: LanguageModelV3StreamPart): void {
     switch (chunk.type) {
       case 'text-start':
-        this.content = '';
+        if (!this.blocks.has(chunk.id)) {
+          this.blocks.set(chunk.id, '');
+        }
         break;
       case 'text-delta':
-        this.content += chunk.delta;
+        this.blocks.set(chunk.id, (this.blocks.get(chunk.id) ?? '') + chunk.delta);
         break;
       case 'text-end':
         break;
@@ -251,7 +258,7 @@ export class TextAggregatorV3 {
   }
 
   get text(): string | undefined {
-    return this.content || undefined;
+    return [...this.blocks.values()].join('') || undefined;
   }
 }
 
